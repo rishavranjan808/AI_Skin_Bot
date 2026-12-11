@@ -1,70 +1,64 @@
-# Step1: Create API keys
-
-# Step2: Create Client and send request
-from deepgram import DeepgramClient
 import os
+import platform
+import re
+import subprocess
 from pathlib import Path
 from dotenv import load_dotenv
+from deepgram import DeepgramClient
+
 load_dotenv()
 
 BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_DOCTOR_AUDIO = BASE_DIR / "doctor_response.mp3"
-def convert_text_to_doctor_audio(text, output_filepath=DEFAULT_DOCTOR_AUDIO):
-    deepgram_api_key = os.environ.get("DEEPGRAM_API_KEY")
-    deepgram = DeepgramClient(api_key=deepgram_api_key)
-    audio = deepgram.speak.v1.audio.generate(
-        text=text,
+DEFAULT_DOCTOR_AUDIO = BASE_DIR / "doctor_response.wav"
+
+_deepgram_client = None
+
+
+def get_deepgram_client() -> DeepgramClient:
+    global _deepgram_client
+    if _deepgram_client is None:
+        api_key = os.environ.get("DEEPGRAM_API_KEY")
+        if not api_key:
+            raise ValueError("Missing DEEPGRAM_API_KEY in .env or environment")
+        _deepgram_client = DeepgramClient(api_key=api_key)
+    return _deepgram_client
+
+
+def _prep_text_for_tts(text: str, max_chars: int = 500) -> str:
+    # Collapse extra whitespace and guard against overly long replies
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    # Trim cleanly at a sentence boundary if possible
+    clipped = cleaned[:max_chars]
+    last_period = max(clipped.rfind("."), clipped.rfind("!"), clipped.rfind("?"))
+    return clipped[: last_period + 1].strip() if last_period > 80 else clipped.strip()
+
+
+def convert_text_to_doctor_audio(text) -> bytes:
+    spoken_text = _prep_text_for_tts(text)
+    if not spoken_text:
+        raise ValueError("Cannot convert empty text to speech.")
+
+    client = get_deepgram_client()
+    audio = client.speak.v1.audio.generate(
+        text=spoken_text,
         model=os.environ.get("DEEPGRAM_TTS_MODEL", "aura-2-thalia-en"),
-        encoding="mp3",
+        encoding="linear16",
+        container="wav",
+        sample_rate=16000,
     )
 
-    output_filepath = Path(output_filepath)
-    with output_filepath.open("wb") as file:
-        for chunk in audio:
-            file.write(chunk)
+    return b"".join(chunk for chunk in audio if chunk)
 
-    return output_filepath
 
-import subprocess
-import platform
 def play_audio(audio_filepath):
-    audio_filepath = str(audio_filepath)
+    filepath_str = str(audio_filepath)
+    system = platform.system()
 
-    if platform.system() == "Darwin":
-        subprocess.run(["afplay", audio_filepath], check=False)
-    elif platform.system() == "Windows":
-        os.startfile(audio_filepath)
+    if system == "Darwin":
+        subprocess.run(["afplay", filepath_str], check=False)
+    elif system == "Windows":
+        os.startfile(filepath_str)
     else:
-        subprocess.run(["xdg-open", audio_filepath], check=False)
-
-
-"""text = "Hi, my name is AI with Hassan, who are you?. I am very happy."
-api_key = os.environ.get("DEEPGRAM_API_KEY")
-deepgram = DeepgramClient(api_key=api_key)
-audio = deepgram.speak.v1.audio.generate(
-    text=text,
-    model="aura-2-thalia-en",
-    encoding="mp3",
-)
-# Step3: Save audio
-from pathlib import Path
-
-audio_file="test-output.mp3"
-audio_path = Path(__file__).with_name(audio_file)
-with audio_path.open("wb") as file:
-    for chunk in audio:
-        file.write(chunk)
-
-# Step4: Play audio
-import platform
-import subprocess
-
-
-if platform.system() == "Darwin":  # macOS
-    subprocess.run(["afplay", str(audio_path)])
-elif platform.system() == "Windows":
-    os.startfile(audio_path)
-else:  # Linux
-    subprocess.run(["xdg-open", str(audio_path)])"""
-
-
+        subprocess.run(["xdg-open", filepath_str], check=False)
