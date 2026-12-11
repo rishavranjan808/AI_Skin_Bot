@@ -422,7 +422,6 @@ if analyse_clicked:
         # Step 3: Generate doctor's voice before showing output
         doctor_audio = convert_text_to_doctor_audio(doctor_text)
 
-        # Clear "Analysing..." banner and render text + auto-playing audio together
         status_box.empty()
         st.divider()
         st.subheader("Patient symptoms")
