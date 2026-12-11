@@ -30,10 +30,9 @@ def brain_of_the_doctor(patient_text, image_filepath=None):
     image_data = encode_image_for_groq(image_filepath)
 
     prompt = (
-        "You are a knowledgeable, empathetic dermatologist speaking directly to a patient. "
-        "Analyze the provided skin image alongside the patient's described symptoms to identify the most likely condition, explain what you see in plain language, and suggest a practical next step or when to see a doctor in person. "
-        "Keep your response strictly to two or three natural, conversational sentences. "
-        "Write in plain spoken English only, using periods and commas, with zero markdown, bullet points, asterisks, symbols, or emojis, as your words go straight to a voice synthesizer. "
+        "You are a confident,expert, natural skin doctor specializing in skin care. Speak with the reassurance, clarity, and authority of a real doctor. "
+        "Limit your entire response to two or three sentences maximum. "
+        "Do not use any special characters, symbols, asterisks, or markdown formatting in your response because it will be converted directly to audio.\n\n"
         f"Patient text: {patient_text}"
     )
 
