@@ -265,15 +265,3 @@ DermaVoice is an experimental AI-assisted skin-health information tool developed
 
 It is not a medical device, does not provide clinical diagnoses, and must not be used as a replacement for a qualified dermatologist or healthcare professional. AI-generated responses may be inaccurate. Seek professional medical attention for concerning or worsening symptoms, and emergency care when appropriate.
 
-## Author
-
-**Rishav Ranjan**
-
-MSc Artificial Intelligence | AI/ML Engineering
-
-- GitHub: https://github.com/rishavranjan808
-- LinkedIn: https://www.linkedin.com/in/rishav-ranjan/
-
----
-
-*Built to explore multimodal AI, speech interfaces, vision-language models, and responsible AI-assisted healthcare experiences.*
